@@ -36,3 +36,34 @@ cd python-project-317
 ## О Хекслете
 
 [Хекслет](https://ru.hexlet.io/) — школа программирования: авторские программы обучения с практикой, поддержкой наставников и реальными проектами, которые остаются в резюме. Этот репозиторий — один из таких проектов.
+
+
+
+## Local development (FastAPI)
+
+Python 3.14, uv and make are required.
+
+```bash
+uv sync
+make dev
+```
+
+Open http://127.0.0.1:8000
+
+### Commands
+
+```bash
+make setup
+make install
+make dev
+make start
+make lint
+make test
+make build
+make render-start
+uv run ruff check .
+uv run pytest -vv
+```
+
+Set SECRET_KEY in .env or in environment variables.
+DATABASE_URL will be configured when PostgreSQL is added.
