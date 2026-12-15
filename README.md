@@ -67,3 +67,9 @@ uv run pytest -vv
 
 Set SECRET_KEY in .env or in environment variables.
 DATABASE_URL will be configured when PostgreSQL is added.
+
+## Live application
+
+[Page Analyzer on Render](https://python-project-317-c5um.onrender.com)
+
+[API documentation](https://python-project-317-c5um.onrender.com/docs)
