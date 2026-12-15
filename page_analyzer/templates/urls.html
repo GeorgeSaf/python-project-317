@@ -31,8 +31,12 @@
                         {{ item.name }}
                     </a>
                 </td>
-                <td class="border border-gray-300 px-3 py-2"></td>
-                <td class="border border-gray-300 px-3 py-2"></td>
+                <td class="border border-gray-300 px-3 py-2">
+    {% if item.id in last_checks %}
+        {{ last_checks[item.id].strftime('%Y-%m-%d %H:%M:%S') }}
+    {% endif %}
+</td>
+<td class="border border-gray-300 px-3 py-2"></td>
             </tr>
             {% else %}
             <tr>

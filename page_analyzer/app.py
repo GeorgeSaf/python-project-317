@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -11,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .config import Settings
 from .db import get_session
-from .models import Url
+from .models import Url, UrlCheck
 from .url_utils import normalize_url
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -138,11 +139,20 @@ async def list_urls(
         select(Url).order_by(Url.id.desc())
     )
 
+    latest_result = await session.exec(
+        select(
+            UrlCheck.url_id,
+            func.max(UrlCheck.created_at),
+        ).group_by(UrlCheck.url_id)
+    )
+    last_checks = dict(latest_result.all())
+
     return templates.TemplateResponse(
         request=request,
         name="urls.html",
         context={
             "urls": result.all(),
+            "last_checks": last_checks,
             "flash_messages": get_flashes(request),
         },
     )
@@ -159,11 +169,46 @@ async def show_url(
     if entry is None:
         raise HTTPException(status_code=404)
 
+    result = await session.exec(
+        select(UrlCheck)
+        .where(UrlCheck.url_id == url_id)
+        .order_by(UrlCheck.id.desc())
+    )
+
     return templates.TemplateResponse(
         request=request,
         name="url.html",
         context={
             "url": entry,
+            "checks": result.all(),
             "flash_messages": get_flashes(request),
         },
+    )
+
+
+@app.post("/urls/{url_id}/checks", name="create_url_check")
+async def create_url_check(
+    request: Request,
+    url_id: int,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(Url, url_id)
+
+    if entry is None:
+        raise HTTPException(status_code=404)
+
+    check = UrlCheck(url_id=url_id)
+    session.add(check)
+    await session.commit()
+
+    add_flash(
+        request,
+        "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 "
+        "\u0443\u0441\u043f\u0435\u0448\u043d\u043e "
+        "\u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u0430",
+    )
+
+    return RedirectResponse(
+        str(request.url_for("show_url", url_id=url_id)),
+        status_code=303,
     )
