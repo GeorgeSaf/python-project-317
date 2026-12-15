@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import httpx
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -10,6 +11,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from starlette.middleware.sessions import SessionMiddleware
 
+from .checker import fetch_status
 from .config import Settings
 from .db import get_session
 from .models import Url, UrlCheck
@@ -139,13 +141,13 @@ async def list_urls(
         select(Url).order_by(Url.id.desc())
     )
 
+    latest_ids = select(func.max(UrlCheck.id)).group_by(UrlCheck.url_id)
     latest_result = await session.exec(
-        select(
-            UrlCheck.url_id,
-            func.max(UrlCheck.created_at),
-        ).group_by(UrlCheck.url_id)
+        select(UrlCheck).where(UrlCheck.id.in_(latest_ids))
     )
-    last_checks = dict(latest_result.all())
+    last_checks = {
+        check.url_id: check for check in latest_result.all()
+    }
 
     return templates.TemplateResponse(
         request=request,
@@ -197,7 +199,22 @@ async def create_url_check(
     if entry is None:
         raise HTTPException(status_code=404)
 
-    check = UrlCheck(url_id=url_id)
+    try:
+        status_code = await fetch_status(entry.name)
+    except httpx.HTTPError:
+        add_flash(
+            request,
+            "\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 "
+            "\u043e\u0448\u0438\u0431\u043a\u0430 "
+            "\u043f\u0440\u0438 "
+            "\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0435",
+        )
+        return RedirectResponse(
+            str(request.url_for("show_url", url_id=url_id)),
+            status_code=303,
+        )
+
+    check = UrlCheck(url_id=url_id, status_code=status_code)
     session.add(check)
     await session.commit()
 

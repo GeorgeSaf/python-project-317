@@ -33,10 +33,10 @@
                 </td>
                 <td class="border border-gray-300 px-3 py-2">
     {% if item.id in last_checks %}
-        {{ last_checks[item.id].strftime('%Y-%m-%d %H:%M:%S') }}
+        {{ last_checks[item.id].created_at.strftime('%Y-%m-%d %H:%M:%S') }}
     {% endif %}
 </td>
-<td class="border border-gray-300 px-3 py-2"></td>
+<td class="border border-gray-300 px-3 py-2">{{ last_checks[item.id].status_code if item.id in last_checks and last_checks[item.id].status_code is not none else "" }}</td>
             </tr>
             {% else %}
             <tr>

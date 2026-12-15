@@ -41,7 +41,10 @@
         <tr>
             <th class="border border-gray-300 px-3 py-2">ID</th>
             <th class="border border-gray-300 px-3 py-2">Код ответа</th>
-            <th class="border border-gray-300 px-3 py-2">Дата проверки</th>
+            <th class="border border-gray-300 px-3 py-2">h1</th>
+<th class="border border-gray-300 px-3 py-2">title</th>
+<th class="border border-gray-300 px-3 py-2">description</th>
+<th class="border border-gray-300 px-3 py-2">Дата создания</th>
         </tr>
     </thead>
     <tbody>
@@ -49,11 +52,13 @@
 <tr>
     <td class="border border-gray-300 px-3 py-2">{{ check.id }}</td>
     <td class="border border-gray-300 px-3 py-2">{{ check.status_code if check.status_code is not none else '' }}</td>
-    <td class="border border-gray-300 px-3 py-2">{{ check.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+    <td class="border border-gray-300 px-3 py-2">{{ check.h1 or "" }}</td>
+<td class="border border-gray-300 px-3 py-2">{{ check.title or "" }}</td>
+<td class="border border-gray-300 px-3 py-2">{{ check.description or "" }}</td><td class="border border-gray-300 px-3 py-2">{{ check.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
 </tr>
 {% else %}
 <tr>
-    <td colspan="3" class="px-3 py-5 text-gray-500">Проверок пока нет</td>
+    <td colspan="6" class="px-3 py-5 text-gray-500">Проверок пока нет</td>
 </tr>
 {% endfor %}
     </tbody>
