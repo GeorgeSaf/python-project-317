@@ -11,6 +11,25 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+
+    env:
+      SECRET_KEY: ci-only-session-key
+      DATABASE_URL: postgresql://page_analyzer:test_password@127.0.0.1:5432/page_analyzer
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: page_analyzer
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: page_analyzer
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U page_analyzer -d page_analyzer"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0

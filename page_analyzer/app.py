@@ -1,12 +1,26 @@
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
+from starlette.middleware.sessions import SessionMiddleware
+
+from .config import Settings
+from .db import get_session
+from .models import Url
+from .url_utils import normalize_url
 
 BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(title="Page Analyzer")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=Settings().secret_key,
+)
 
 app.mount(
     "/static",
@@ -14,20 +28,142 @@ app.mount(
     name="static",
 )
 
-templates = Jinja2Templates(
-    directory=BASE_DIR / "templates",
-)
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 
-@app.get("/")
+def add_flash(request: Request, message: str) -> None:
+    messages = list(request.session.get("flash", []))
+    messages.append(message)
+    request.session["flash"] = messages
+
+
+def get_flashes(request: Request) -> list[str]:
+    return request.session.pop("flash", [])
+
+
+@app.get("/", name="index")
 def index(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"flash_messages": []},
+        context={
+            "flash_messages": get_flashes(request),
+            "url": "",
+        },
     )
 
 
-@app.get("/health")
+@app.get("/health", name="health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/urls", name="create_url")
+async def create_url(
+    request: Request,
+    url: str = Form(""),
+    session: AsyncSession = Depends(get_session),
+):
+    try:
+        name = normalize_url(url)
+    except ValueError:
+        add_flash(
+            request,
+            "\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 URL",
+        )
+        return templates.TemplateResponse(
+            request=request,
+            name="index.html",
+            context={
+                "flash_messages": get_flashes(request),
+                "url": url,
+            },
+            status_code=422,
+        )
+
+    existing = (
+        await session.exec(select(Url).where(Url.name == name))
+    ).first()
+
+    if existing is not None:
+        add_flash(
+            request,
+            "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442",
+        )
+        return RedirectResponse(
+            str(request.url_for("show_url", url_id=existing.id)),
+            status_code=303,
+        )
+
+    entry = Url(name=name)
+    session.add(entry)
+
+    try:
+        await session.commit()
+        await session.refresh(entry)
+    except IntegrityError:
+        await session.rollback()
+        existing = (
+            await session.exec(select(Url).where(Url.name == name))
+        ).first()
+
+        if existing is None:
+            raise
+
+        add_flash(
+            request,
+            "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442",
+        )
+        return RedirectResponse(
+            str(request.url_for("show_url", url_id=existing.id)),
+            status_code=303,
+        )
+
+    add_flash(
+        request,
+        "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u0430",
+    )
+    return RedirectResponse(
+        str(request.url_for("show_url", url_id=entry.id)),
+        status_code=303,
+    )
+
+
+@app.get("/urls", name="list_urls")
+async def list_urls(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    result = await session.exec(
+        select(Url).order_by(Url.id.desc())
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="urls.html",
+        context={
+            "urls": result.all(),
+            "flash_messages": get_flashes(request),
+        },
+    )
+
+
+@app.get("/urls/{url_id}", name="show_url")
+async def show_url(
+    request: Request,
+    url_id: int,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(Url, url_id)
+
+    if entry is None:
+        raise HTTPException(status_code=404)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="url.html",
+        context={
+            "url": entry,
+            "flash_messages": get_flashes(request),
+        },
+    )

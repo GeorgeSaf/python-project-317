@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Сайты{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex items-center justify-between">
+    <h1 class="text-3xl font-semibold">Сайты</h1>
+    <a href="/" class="text-blue-600 hover:underline">
+        Добавить сайт
+    </a>
+</div>
+
+<div class="overflow-x-auto">
+    <table class="w-full border border-gray-300 text-left whitespace-nowrap"
+           data-test="urls">
+        <thead>
+            <tr>
+                <th class="border border-gray-300 px-3 py-2">ID</th>
+                <th class="border border-gray-300 px-3 py-2">Имя</th>
+                <th class="border border-gray-300 px-3 py-2">Последняя проверка</th>
+                <th class="border border-gray-300 px-3 py-2">Код ответа</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in urls %}
+            <tr class="hover:bg-gray-50">
+                <td class="border border-gray-300 px-3 py-2">{{ item.id }}</td>
+                <td class="border border-gray-300 px-3 py-2">
+                    <a href="{{ url_for('show_url', url_id=item.id) }}"
+                       class="text-blue-600 hover:underline">
+                        {{ item.name }}
+                    </a>
+                </td>
+                <td class="border border-gray-300 px-3 py-2"></td>
+                <td class="border border-gray-300 px-3 py-2"></td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" class="px-3 py-6 text-center text-gray-500">
+                    Сайтов пока нет
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
