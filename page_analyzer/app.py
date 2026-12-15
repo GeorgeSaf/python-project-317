@@ -11,7 +11,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from starlette.middleware.sessions import SessionMiddleware
 
-from .checker import fetch_status
+from .checker import fetch_page
 from .config import Settings
 from .db import get_session
 from .models import Url, UrlCheck
@@ -200,7 +200,7 @@ async def create_url_check(
         raise HTTPException(status_code=404)
 
     try:
-        status_code = await fetch_status(entry.name)
+        page_data = await fetch_page(entry.name)
     except httpx.HTTPError:
         add_flash(
             request,
@@ -214,7 +214,13 @@ async def create_url_check(
             status_code=303,
         )
 
-    check = UrlCheck(url_id=url_id, status_code=status_code)
+    check = UrlCheck(
+        url_id=url_id,
+        status_code=page_data.status_code,
+        h1=page_data.h1,
+        title=page_data.title,
+        description=page_data.description,
+    )
     session.add(check)
     await session.commit()
 
