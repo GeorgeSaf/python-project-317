@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Page Analyzer{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-3xl py-10 sm:py-16">
+    <h1 class="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
+        Анализатор страниц
+    </h1>
+
+    <p class="mt-4 text-lg leading-8 text-slate-600">
+        Бесплатно проверяйте сайты на SEO-пригодность.
+    </p>
+
+    <form action="/urls" method="post"
+          class="mt-8 flex flex-col justify-center gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:p-5">
+        <label for="url-name" class="sr-only">
+            Url для проверки
+        </label>
+
+        <input
+            type="text"
+            id="url-name"
+            name="url"
+            placeholder="https://www.example.com"
+            value=""
+            class="w-full rounded text-lg"
+            required=""
+        >
+
+        <input
+            type="submit"
+            class="cursor-pointer rounded bg-blue-600 px-8 py-2 text-lg font-medium text-white uppercase hover:bg-blue-700"
+            value="Проверить"
+        >
+    </form>
+</section>
+{% endblock %}

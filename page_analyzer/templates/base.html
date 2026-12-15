@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Page Analyzer{% endblock %}</title>
+    <link href="{{ url_for('static', path='css/main.css') }}" rel="stylesheet">
+</head>
+
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+
+<header class="border-b border-slate-200 bg-white">
+    <nav class="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5">
+        <a href="/" class="text-xl font-bold tracking-tight">
+            Page <span class="text-blue-600">Analyzer</span>
+        </a>
+    </nav>
+</header>
+
+<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:py-16">
+
+    {% for message in flash_messages %}
+    <div role="alert"
+         class="mb-6 rounded-lg border border-blue-200 bg-blue-50 px-5 py-4 text-blue-900">
+        {{ message }}
+    </div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="border-t border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-6xl justify-between px-5 py-6 text-sm text-slate-500">
+        <span>Page Analyzer</span>
+        <span>SEO analysis service</span>
+    </div>
+</footer>
+
+</body>
+</html>
