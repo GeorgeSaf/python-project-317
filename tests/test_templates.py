@@ -46,5 +46,5 @@ def test_brand_link():
     brand = soup.select_one("header nav a")
 
     assert brand is not None
-    assert brand.get("href") == str(client.base_url)
+    assert brand.get("href") == str(client.base_url).rstrip("/") + "/"
     assert brand.get_text(" ", strip=True) == "Анализатор страниц"
