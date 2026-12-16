@@ -37,3 +37,14 @@ def test_static_css():
     assert response.status_code == 200
     assert "text/css" in response.headers["content-type"]
     assert len(response.content) > 1000
+
+def test_brand_link():
+    from bs4 import BeautifulSoup
+
+    response = client.get("/")
+    soup = BeautifulSoup(response.text, "html.parser")
+    brand = soup.select_one("header nav a")
+
+    assert brand is not None
+    assert brand.get("href") == "/"
+    assert brand.get_text(" ", strip=True) == "Анализатор страниц"
